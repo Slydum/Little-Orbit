@@ -1,13 +1,4 @@
-const CACHE = 'little-orbit-shell-v3';
-const ASSETS = ['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install', event => {event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate', event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('little-orbit-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch', event=>{
- const request=event.request, url=new URL(request.url);
- if(request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
- if(request.mode==='navigate'){
-  event.respondWith(fetch(request).catch(()=>caches.match('./index.html')));return;
- }
- if(!ASSETS.some(asset=>new URL(asset,self.registration.scope).href===request.url))return;
- event.respondWith(caches.match(request).then(cached=>cached||fetch(request)));
-});
+const CACHE='little-orbit-shell-v4';const ASSETS=['./','./index.html','./world.js','./manifest.webmanifest','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png'];const ENGINE='https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js';
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(ASSETS);try{await c.add(ENGINE);}catch(err){}await self.skipWaiting();})));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('little-orbit-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;if(r.url===ENGINE){e.respondWith(caches.open(CACHE).then(async c=>{const cached=await c.match(r);if(cached)return cached;const response=await fetch(r);if(response.ok||response.type==='opaque')c.put(r,response.clone()).catch(()=>{});return response;}));return;}if(u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope))return;if(r.mode==='navigate'){e.respondWith(fetch(r).catch(()=>caches.match('./index.html')));return;}if(ASSETS.some(a=>new URL(a,self.registration.scope).href===r.url)){e.respondWith(fetch(r).catch(()=>caches.match(r)));}});
