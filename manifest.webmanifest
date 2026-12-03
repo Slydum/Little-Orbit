@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Little Orbit",
   "short_name": "Little Orbit",
-  "description": "A real-time pixel-art life simulation.",
+  "description": "Your personal pixel-art AI office.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#263c34",
-  "theme_color": "#233b35",
+  "background_color": "#242d36",
+  "theme_color": "#28343b",
   "icons": [
     {
       "src": "./icon-192.png",
