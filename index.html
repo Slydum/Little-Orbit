@@ -19,4 +19,32 @@ html,body,#app,.stage{background:#37394d;color:var(--ink)}
 .lime-ui #town span,.lime-ui #reset{background-image:var(--ui-home)}.lime-ui #life span{background-image:var(--ui-team)}.lime-ui #work span{background-image:var(--ui-tasks)}.lime-ui #money span{background-image:var(--ui-chat)}.lime-ui #journal span{background-image:var(--ui-settings)}.lime-ui #plus{background-image:var(--ui-plus)}.lime-ui #minus{background-image:var(--ui-minus)}.lime-ui #art{background-image:var(--ui-art)}.lime-ui #closeSheet{background-image:var(--ui-close);width:36px;height:36px;border-image:none}
 @media(min-width:740px){.hud,.bottom{padding-left:max(12px,calc((100vw - 680px)/2));padding-right:max(12px,calc((100vw - 680px)/2))}.sheet{border-radius:4px}}
 @media(max-height:490px) and (orientation:landscape){.portrait{width:20px;height:20px;flex-basis:20px}.nav button{min-height:30px}.lime-ui .nav button span{display:none}.hud,.bottom{padding-top:2px;padding-bottom:2px}.person{padding:1px}}
+
+/* v0.8.3: compact dialogue, readable faces and explicit navigation state. */
+.sheet[data-view="team"],.sheet[data-view="chat"]{max-height:60%;padding:9px 10px calc(10px + env(safe-area-inset-bottom));}
+.sheet .compactHeading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sheet .dialoguePortrait{margin:0 42px 7px 0;gap:10px;min-height:76px}
+.sheet .dialoguePortrait strong{font:700 18px/1.2 ui-monospace,SFMono-Regular,monospace;color:#34364c}
+.sheet .dialoguePortrait small{font-size:12px;line-height:1.3;margin:2px 0}
+.sheet .dialogueFace,.lime-ui .sheet .dialogueFace{width:86px;height:86px;flex:0 0 86px;image-rendering:pixelated}
+.sheet .employeeStatus{display:inline-block;font-size:11px;line-height:1.3;margin-top:3px;padding:2px 5px;color:#34553e;background:#d1e2d1;border:1px solid #95ae98;border-radius:2px}
+.sheet .employeeStatus.assigned{color:#655329;background:#ede1b9;border-color:#b6a77b}
+.sheet .employeeStatus.complete{color:#34536b;background:#d3e3ed;border-color:#9ab2c2}
+.sheet .tabs{gap:4px;margin:5px 0;flex-wrap:wrap}
+.sheet .tabs button{min-height:34px;padding:4px 6px;font-size:12px}
+.sheet .tabs button.current,.nav button.current{background:#d9d6e7;color:#33364b;border-color:#abaec7;box-shadow:inset 0 0 0 1px #777b99}
+.lime-ui .sheet .tabs button.current,.lime-ui .nav button.current{border-image-source:var(--ui-selected);color:#303347;background:none;box-shadow:none}
+.lime-ui .sheet .tabs button{padding:1px 3px}
+.sheet .traits,.sheet .roleIntro{font-size:12px;margin:5px 0;line-height:1.35}
+.sheet .taskSummary{display:flex;align-items:center;gap:12px;border-top:1px solid #bdbbd0;margin-top:7px;padding-top:7px}
+.taskSummary div{min-width:50px}.taskSummary b{display:block;font-size:18px;line-height:1.1}.taskSummary small{font-size:11px;color:#53566c}.taskSummary button{margin-left:auto}
+.sheet .connectionNote{font-size:10px;color:#5d6075;margin:7px 0 0;line-height:1.35}
+.sheet .chatHistory{max-height:100px;overflow:auto;overscroll-behavior:contain;margin:5px 0}
+.sheet .chatHistory .message{font-size:12px;margin:3px 0;padding:6px}
+.sheet .chatEmpty{font-size:12px;color:#595b71;margin:4px 0}
+.sheet .chatComposer{display:flex;align-items:flex-end;gap:6px}
+.sheet .chatComposer textarea{min-height:44px;height:44px;max-height:100px;resize:vertical;padding:8px;font-size:16px}
+.sheet .chatComposer button{flex-shrink:0;min-height:44px}
+@media(max-width:380px){.sheet .tabs button{font-size:11px}.sheet .dialogueFace,.lime-ui .sheet .dialogueFace{width:76px;height:76px;flex-basis:76px}.sheet .taskSummary{gap:8px}}
+@media(max-height:490px) and (orientation:landscape){.sheet[data-view="team"],.sheet[data-view="chat"]{max-height:85%}.sheet .dialogueFace,.lime-ui .sheet .dialogueFace{width:60px;height:60px;flex-basis:60px}.sheet .dialoguePortrait{min-height:60px}}
 </style></head><body><div id="app"><header class="hud"><div><div class="brand">✦ Little Orbit</div><div class="tiny" id="day">Orbit HQ</div></div><div><div class="coins" id="funds">3 available</div><div class="tiny">Local prototype</div></div><div class="clock"><div id="clock">--:--</div><div class="tiny">PH time · LIVE</div></div></header><main class="stage"><div id="game" aria-label="Interactive pixel-art office"></div><div class="maptip" id="maptip">Tap an employee or room</div><div class="maptools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset map">⌂</button><button id="art" aria-label="Import personal artwork" title="Import personal artwork">▧</button></div></main><footer class="bottom"><div class="people" id="people"></div><nav class="nav" aria-label="Game menu"><button id="town"><span>⌂</span>Office</button><button id="life"><span>♙</span>Team</button><button id="work"><span>☷</span>Tasks</button><button id="money"><span>▣</span>Chat</button><button id="journal"><span>⚙</span>Settings</button></nav></footer><section class="sheet" id="sheet" aria-label="Game details"></section><div class="toast" id="toast" role="status"></div></div><noscript>This game needs JavaScript.</noscript><script defer src="./world.js"></script></body></html>
