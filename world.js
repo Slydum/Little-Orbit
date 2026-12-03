@@ -2,7 +2,7 @@
 'use strict';
 const W=360,H=416,KEY='little-orbit-office-save-v1',ART='little-orbit-office-art-v1',OLDART='little-orbit-private-art-v1';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const staff=[{id:'mira',name:'Mira',role:'Executive assistant',traits:'Organized · thoughtful · proactive',color:'#81ab8e',hair:'#765243',desk:[68,242],intro:'Schedules, reminders and priorities.'},{id:'alex',name:'Alex',role:'Software developer',traits:'Curious · focused · practical',color:'#7da2c2',hair:'#403b40',desk:[179,242],intro:'Code, debugging and GitHub projects.'},{id:'sage',name:'Sage',role:'Researcher',traits:'Analytical · observant · resourceful',color:'#d6ac75',hair:'#946b43',desk:[290,242],intro:'Research, comparisons and opportunities.'}];
+const staff=[{id:'mira',name:'Mira',role:'Executive assistant',traits:'Organized · thoughtful · proactive',color:'#81ab8e',hair:'#765243',desk:[69,239],intro:'Schedules, reminders and priorities.'},{id:'alex',name:'Alex',role:'Software developer',traits:'Curious · focused · practical',color:'#7da2c2',hair:'#403b40',desk:[180,239],intro:'Code, debugging and GitHub projects.'},{id:'sage',name:'Sage',role:'Researcher',traits:'Analytical · observant · resourceful',color:'#d6ac75',hair:'#946b43',desk:[291,239],intro:'Research, comparisons and opportunities.'}];
 const person=id=>staff.find(p=>p.id===id)||staff[0],esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function read(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function load(){const a=read(KEY);if(a&&Array.isArray(a.tasks)&&a.notes&&a.messages)return a;const old=read('little-orbit-world-v4');return {selected:'mira',tasks:Array.isArray(old?.tasks)?old.tasks.filter(t=>t&&typeof t.text==='string').map((t,i)=>({id:'migrated-'+i,who:person(t.who).id,text:t.text,done:false})):[],notes:{mira:'',alex:'',sage:''},messages:{mira:[],alex:[],sage:[]}};}
@@ -31,11 +31,32 @@ const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;con
 function rect(ctx,x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function label(ctx,s,x,y){ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.textBaseline='middle';let w=Math.ceil(ctx.measureText(s).width)+8;rect(ctx,x-w/2,y-6,w,12,'#28343bdd');ctx.fillStyle='#f9efd8';ctx.fillText(s,x,y);}
 function defaultMap(){rect(c,0,0,W,H,'#242d36');for(const [x,y,w,h,f] of [[8,8,172,124,'#ae9f8b'],[180,8,172,124,'#b6bfbd'],[8,132,344,156,'#b2b9b6'],[8,288,172,120,'#b8b1a3'],[180,288,172,120,'#b6bfbd']]){rect(c,x,y,w,h,'#49495c');rect(c,x+4,y+16,w-8,h-20,f);rect(c,x+4,y+4,w-8,10,'#c7c4d5');for(let yy=y+20;yy<y+h-5;yy+=16)for(let xx=x+5;xx<x+w-8;xx+=16){rect(c,xx,yy,12,1,'#89928a55');}}function desk(x,y){rect(c,x,y,60,40,'#7d6c56');rect(c,x+2,y+2,56,33,'#c4ac85');rect(c,x+8,y+5,21,14,'#4a5262');rect(c,x+10,y+7,17,10,'#80aeb9');rect(c,x+9,y+22,21,4,'#e2d9cb');rect(c,x+24,y+43,15,19,'#515c69');}desk(58,49);desk(236,326);staff.forEach((p,i)=>desk(38+i*111,179));rect(c,222,52,80,42,'#b49773');for(const x of [236,267]){rect(c,x,36,13,13,'#536573');rect(c,x,100,13,13,'#536573');}rect(c,86,315,73,34,'#7b9195');rect(c,20,312,18,42,'#8a9698');rect(c,44,310,24,41,'#566570');for(const x of [145,201]){rect(c,x,128,28,24,'#b2b9b6');rect(c,x,284,28,24,'#b2b9b6');}}
-function sprite(ctx,p,x,y,walk=false,dir=3,seat=false){const a=images[p.id+(walk?'_walk':seat?'_sit':'_idle')]||images[p.id+'_idle'];x=Math.round(x);y=Math.round(y);if(a){const fr=dir*6+(Math.floor(Date.now()/(walk?140:280))%6);ctx.drawImage(a,fr*16,0,16,32,x-8,y-30,16,32);return;}rect(ctx,x-6,y-24,12,12,p.hair);rect(ctx,x-5,y-20,10,9,'#e8bd98');rect(ctx,x-6,y-13,12,10,p.color);rect(ctx,x-4,y-3,3,4,'#44515c');rect(ctx,x+1,y-3,3,4,'#44515c');}
+// The supplied sitting sheets have only left/right frames. Use a rear-facing idle
+// upper-body pose for north-facing desk chairs instead of indexing a nonexistent direction.
+function sprite(ctx,p,x,y,walk=false,dir=3,seat=false){
+ x=Math.round(x);y=Math.round(y);
+ if(seat&&!walk){
+  const rear=images[p.id+'_idle'];
+  if(rear){const frame=6+(Math.floor(Date.now()/600)%6);
+   // Keep the lower chair visible. The original idle pose's feet are clipped.
+   ctx.drawImage(rear,frame*16,0,16,26,x-8,y-31,16,26);return;
+  }
+  rect(ctx,x-6,y-23,12,12,p.hair);
+  rect(ctx,x-5,y-11,10,8,p.color);return;
+ }
+ const sheet=images[p.id+(walk?'_walk':'_idle')]||images[p.id+'_idle'];
+ if(sheet){const frame=clamp(dir,0,3)*6+(Math.floor(Date.now()/(walk?140:280))%6);
+  ctx.drawImage(sheet,frame*16,0,16,32,x-8,y-30,16,32);return;
+ }
+ rect(ctx,x-6,y-24,12,12,p.hair);
+ if(dir!==1)rect(ctx,x-5,y-20,10,9,'#e8bd98');
+ rect(ctx,x-6,y-13,12,10,p.color);
+ rect(ctx,x-4,y-3,3,4,'#44515c');rect(ctx,x+1,y-3,3,4,'#44515c');
+}
 const poses={};let previous=performance.now();function target(p){const act=activity(p),[x,y]=act.at;let q=poses[p.id];if(!q)return poses[p.id]={x,y,zone:act.zone,route:[],dir:act.zone==='desk'?1:3};if(q.zone!==act.zone){const door=act.zone==='meeting'||q.zone==='meeting'?215:159,top=act.zone==='meeting'||q.zone==='meeting';const near=top?152:265,far=top?122:309;let route;if(act.zone==='desk'){route=[[door,far],[door,near],[door,265],[x,265],[x,y]];}else{route=[[q.x,265],[door,265],[door,near],[door,far],[x,far],[x,y]];}q.route=route;q.zone=act.zone;}return q;}
 function draw(t){const dt=Math.min(50,t-previous);previous=t;c.setTransform(1,0,0,1,0,0);rect(c,0,0,W,H,'#242d36');c.save();c.translate(W/2+panX,H/2+panY);c.scale(zoom,zoom);c.translate(-W/2,-H/2);if(images.office_map)c.drawImage(images.office_map,0,0);else defaultMap();for(const [s,x,y] of [['Founder',94,20],['Meeting room',266,20],['Workspace',180,144],['Break room',94,300],['Reception',266,300]])label(c,s,x,y);
  for(const p of staff){const q=target(p);if(q.route.length){const a=q.route[0],dx=a[0]-q.x,dy=a[1]-q.y,d=Math.hypot(dx,dy),step=dt*.045;q.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?3:1);if(d<=step){q.x=a[0];q.y=a[1];q.route.shift();}else{q.x+=dx/d*step;q.y+=dy/d*step;}}else q.dir=q.zone==='desk'?1:3;}
- for(const p of staff.slice().sort((a,b)=>poses[a.id].y-poses[b.id].y)){const q=poses[p.id];if(p.id===selected){c.fillStyle='#e9cc72';c.fillRect(q.x-9,q.y,18,3);}sprite(c,p,q.x,q.y,q.route.length>0,q.dir,q.zone==='desk'&&!q.route.length);label(c,p.name,q.x,q.y+12);}
+ for(const p of staff.slice().sort((a,b)=>poses[a.id].y-poses[b.id].y)){const q=poses[p.id];if(p.id===selected){c.fillStyle='#e9cc72';c.fillRect(q.x-9,q.y+(q.zone==='desk'&&!q.route.length?7:2),18,2);}sprite(c,p,q.x,q.y,q.route.length>0,q.dir,q.zone==='desk'&&!q.route.length);label(c,p.name,q.x,q.y+(q.zone==='desk'&&!q.route.length?18:12));}
  c.restore();requestAnimationFrame(draw);}
 function fit(){const b=$('game').getBoundingClientRect();const s=Math.min(b.width/W,b.height/H);canvas.style.width=Math.floor(W*s)+'px';canvas.style.height=Math.floor(H*s)+'px';}
 function hud(){const t=clock();$('clock').textContent=t.time;$('day').textContent=t.date+' · Office';$('funds').textContent=state.tasks.filter(t=>!t.done).length+' open tasks';for(const p of staff){const b=$('person-'+p.id);if(b){b.classList.toggle('selected',p.id===selected);b.querySelector('small').textContent=state.tasks.filter(t=>t.who===p.id&&!t.done).length+' tasks';}}}
