@@ -9,7 +9,7 @@ function load(){const a=read(KEY);if(a&&Array.isArray(a.tasks)&&a.notes&&a.messa
 let state=load(),selected=person(state.selected).id,active='',images={},zoom=1,panX=0,panY=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Storage unavailable. Changes may not be saved.');}}
 function clock(){const d=new Date(Date.now()+8*3600000);return {minute:d.getUTCHours()*60+d.getUTCMinutes(),date:d.toLocaleDateString('en-PH',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'}),time:d.toLocaleTimeString('en-PH',{timeZone:'UTC',hour:'numeric',minute:'2-digit'})};}
-function activity(p){if(referenceMode())return {label:'Available',at:referenceDesk(p),zone:'desk'};const m=clock().minute,i=staff.indexOf(p);if(m>=720+i*10&&m<735+i*10)return {label:'On break · simulated',at:[[55,443],[123,482],[148,480]][i],zone:'break'};if(m>=900&&m<915)return {label:'Team meeting · simulated',at:[[240,116],[270,116],[317,116]][i],zone:'meeting'};return {label:'Available',at:p.desk,zone:'desk'};}
+function activity(p){if(referenceMode()){const q=poses[p.id];return {label:q?.route.length?'Walking · routine':q?.zone==='visit'?q.visitLabel+' · routine':'Available',at:q?[q.x,q.y]:referenceDesk(p),zone:q?.zone||'desk'};}const m=clock().minute,i=staff.indexOf(p);if(m>=720+i*10&&m<735+i*10)return {label:'On break · simulated',at:[[55,443],[123,482],[148,480]][i],zone:'break'};if(m>=900&&m<915)return {label:'Team meeting · simulated',at:[[240,116],[270,116],[317,116]][i],zone:'meeting'};return {label:'Available',at:p.desk,zone:'desk'};}
 let timer;function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('show'),2100);}
 function panel(name,body){$('sheet').dataset.view=active;$('sheet').innerHTML='<button id="closeSheet" class="close" aria-label="Close">✕</button><h2>'+esc(name)+'</h2>'+body;$('sheet').classList.add('open');$('closeSheet').onclick=close;decoratePanel();}
 function close(){active='';$('sheet').classList.remove('open');$('sheet').dataset.view='';markNavigation();}
@@ -95,7 +95,7 @@ function open(type){active=type;const p=person(selected),tasks=state.tasks.filte
  else if(type==='chat'){panel('Dialogue',switcher()+tabs()+aiChat(p));bindAIChat(p);}
  else if(type==='memory'){panel(p.name+' · Memory',switcher()+tabs()+'<p>Keep instructions, preferences or useful context here. These are local notes, not an AI memory system yet.</p><textarea id="note" maxlength="12000" aria-label="Employee notes">'+esc(state.notes[selected]||'')+'</textarea><div class="actions"><button id="saveNote">Save notes</button></div>');$('saveNote').onclick=()=>{state.notes[selected]=$('note').value;save();toast('Notes saved');};}
  else if(type==='appearance'){editor();}
- else if(type==='settings'){panel('Office settings','<div class="notice">Little Orbit v0.11 · Orbit Mail</div><p>The approved office map is unchanged. Import the updated character kit to add your founder’s original seated sprite at the executive desk.</p><div class="actions"><button data-tab="appearance">Character creator</button></div><div class="row">Graphics <b>'+(referenceMode()?'Original LimeZu office':images.office_map?'Previous office layout':'Default office')+'</b></div><p>Import the original office artwork bundle (v3), extracted from the supplied Office Design 2 project. Your assignments and notes will not be reset.</p><input type="file" id="artFile" accept=".json,application/json" aria-label="Import personal office graphics"><p id="artStatus"></p><div class="actions"><button id="remove">Use default graphics</button></div><p>Artwork: Modern Office Revamped and Modern Interiors by LimeZu. Imported graphics remain on this device.</p><div class="actions"><button data-tab="workday">Workday · Codex pilot</button></div>'+aiSettings()+uiSettings());bindAISettings();bindUISettings();$('artFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const msg=$('artStatus');try{if(f.size>2e6)throw Error('File too large');const raw=await f.text(),a=await decode(raw,true);localStorage.setItem(ART,raw);applyArt(a);close();toast('Office artwork imported');}catch(err){msg.textContent=err.message||'Import failed';}};$('remove').onclick=()=>{try{localStorage.removeItem(ART);}catch(e){}applyArt({});close();toast('Default graphics restored');};}
+ else if(type==='settings'){panel('Office settings','<div class="notice">Little Orbit v0.12 · Living office</div><p>The approved office map is unchanged. Import the updated character kit to add your founder’s original seated sprite at the executive desk.</p><div class="actions"><button data-tab="appearance">Character creator</button></div><div class="row">Graphics <b>'+(referenceMode()?'Original LimeZu office':images.office_map?'Previous office layout':'Default office')+'</b></div><p>Import the original office artwork bundle (v3), extracted from the supplied Office Design 2 project. Your assignments and notes will not be reset.</p><input type="file" id="artFile" accept=".json,application/json" aria-label="Import personal office graphics"><p id="artStatus"></p><div class="actions"><button id="remove">Use default graphics</button></div><p>Artwork: Modern Office Revamped and Modern Interiors by LimeZu. Imported graphics remain on this device.</p><div class="actions"><button data-tab="workday">Workday · Codex pilot</button></div>'+aiSettings()+uiSettings());bindAISettings();bindUISettings();$('artFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const msg=$('artStatus');try{if(f.size>2e6)throw Error('File too large');const raw=await f.text(),a=await decode(raw,true);localStorage.setItem(ART,raw);applyArt(a);close();toast('Office artwork imported');}catch(err){msg.textContent=err.message||'Import failed';}};$('remove').onclick=()=>{try{localStorage.removeItem(ART);}catch(e){}applyArt({});close();toast('Default graphics restored');};}
  bindTabs();
 }
 async function decode(raw,requireMap){const d=JSON.parse(raw);if(!['little-orbit-office-v3','little-orbit-office-v2','little-orbit-office-v1','little-orbit-art-v1'].includes(d.format)||!d.images)throw Error('Choose the Little Orbit artwork JSON');const out={};const keys=['office_map',...staff.flatMap(p=>[p.id+'_idle',p.id+'_walk',p.id+'_sit'])];await Promise.all(keys.filter(k=>d.images[k]).map(async k=>{const u=d.images[k];if(typeof u!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u))throw Error('Invalid image');const im=new Image();im.src=u;await im.decode();if(k==='office_map'){if(!((im.width===360&&im.height===496)||(im.width===256&&im.height===272))){if(!requireMap&&im.width===360&&im.height===416)return;throw Error('Choose a supported office artwork bundle.');}}else if(im.width!==384||im.height!==32)throw Error('Unexpected image size: '+k);out[k]=im;}));if(requireMap&&!out.office_map)throw Error('Please import the new office bundle');return out;}
@@ -189,9 +189,40 @@ function applyArt(a){images=a;W=referenceMode()?256:360;H=referenceMode()?272:49
 
 // Travel along the two aisle lines and the right-side corridor; avoid cutting diagonally across desks.
 function corridor(zone,x,y){if(zone==='desk'){const aisle=y<270?250:343;return [[x,aisle],[338,aisle],[338,343]];}if(zone==='meeting')return [[x,119],[215,119],[215,160],[338,160],[338,343]];return [[x,478],[159,478],[159,437],[159,387],[159,343],[338,343]];}
-function target(p){const act=activity(p),[x,y]=act.at;let q=poses[p.id];if(!q)return poses[p.id]={x,y,zone:act.zone,route:[],dir:act.zone==='desk'?1:3};if(q.zone!==act.zone){q.route=[...corridor(q.zone,q.x,q.y),...corridor(act.zone,x,y).reverse(),[x,y]];q.zone=act.zone;}return q;}
+
+// Native 256×272 office: hand-authored foot-position paths along the aisles.
+// Only visual routines; these are not evidence of AI execution.
+const REFERENCE_TRIPS={
+ mira:[
+  {label:'Checking the office',points:[[72,98],[96,98],[96,84],[105,84]]},
+  {label:'Lounge break',points:[[72,98],[66,98],[65,84],[40,84],[20,84],[20,159],[168,159],[168,210],[150,210]]},
+  {label:'Visiting Alex',points:[[72,98],[96,98],[108,98]]}
+ ],
+ alex:[
+  {label:'Water break',points:[[120,98],[136,98],[136,84],[158,84],[159,98],[202,98],[202,44],[232,44]]},
+  {label:'Checking equipment',points:[[120,98],[136,98],[136,84],[158,84],[159,98],[202,98],[202,76]]},
+  {label:'Visiting Mira',points:[[120,98],[100,98],[91,98]]}
+ ],
+ sage:[
+  {label:'Visiting founder',points:[[152,159],[168,159],[168,204],[184,204]]},
+  {label:'Lounge break',points:[[152,159],[168,159],[168,212],[150,212]]},
+  {label:'Checking the aisle',points:[[152,159],[119,159],[104,159]]}
+ ]
+};
+function referenceTarget(p,now){
+ const [x,y]=referenceDesk(p),trips=REFERENCE_TRIPS[p.id];let q=poses[p.id];
+ if(!q)return poses[p.id]={x,y,zone:'desk',route:[],dir:1,tripIndex:0,stage:'desk',nextAt:now+4500+staff.indexOf(p)*6500};
+ if(q.route.length)return q;
+ if(q.stage==='outbound'){q.stage='visit';q.zone='visit';q.dir=3;q.nextAt=now+4500+staff.indexOf(p)*700;return q;}
+ if(q.stage==='returning'){q.stage='desk';q.zone='desk';q.dir=1;q.nextAt=now+14000+staff.indexOf(p)*2500;return q;}
+ if(now<q.nextAt)return q;
+ if(q.stage==='visit'){const trip=trips[q.tripIndex];q.route=trip.points.slice(0,-1).reverse().map(a=>a.slice()).concat([[x,y]]);q.stage='returning';q.zone='walking';q.tripIndex=(q.tripIndex+1)%trips.length;return q;}
+ const trip=trips[q.tripIndex];q.visitLabel=trip.label;q.route=trip.points.map(a=>a.slice());q.stage='outbound';q.zone='walking';return q;
+}
+
+function target(p,now){if(referenceMode())return referenceTarget(p,now);const act=activity(p),[x,y]=act.at;let q=poses[p.id];if(!q)return poses[p.id]={x,y,zone:act.zone,route:[],dir:act.zone==='desk'?1:3};if(q.zone!==act.zone){q.route=[...corridor(q.zone,q.x,q.y),...corridor(act.zone,x,y).reverse(),[x,y]];q.zone=act.zone;}return q;}
 function draw(t){const dt=Math.min(50,t-previous);previous=t;c.setTransform(1,0,0,1,0,0);rect(c,0,0,W,H,'#242d36');c.save();c.translate(W/2+panX,H/2+panY);c.scale(zoom,zoom);c.translate(-W/2,-H/2);if(images.office_map)c.drawImage(images.office_map,0,0);else defaultMap();if(!referenceMode())for(const [s,x,y] of [['Founder',94,20],['Meeting room',266,20],['Break room',94,375],['Reception',266,375]])label(c,s,x,y);
- for(const p of staff){const q=target(p);if(q.route.length){const a=q.route[0],dx=a[0]-q.x,dy=a[1]-q.y,d=Math.hypot(dx,dy),step=dt*.026;q.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?3:1);if(d<=step){q.x=a[0];q.y=a[1];q.route.shift();}else{q.x+=dx/d*step;q.y+=dy/d*step;}}else q.dir=q.zone==='desk'?1:3;}
+ for(const p of staff){const q=target(p,t);if(q.route.length){const a=q.route[0],dx=a[0]-q.x,dy=a[1]-q.y,d=Math.hypot(dx,dy),step=dt*.026;q.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?3:1);if(d<=step){q.x=a[0];q.y=a[1];q.route.shift();}else{q.x+=dx/d*step;q.y+=dy/d*step;}}else q.dir=q.zone==='desk'?1:3;}
  for(const p of staff.slice().sort((a,b)=>poses[a.id].y-poses[b.id].y)){const q=poses[p.id];if(p.id===selected&&!referenceMode()){c.fillStyle='#e9cc72';c.fillRect(q.x-9,q.y+(q.zone==='desk'&&!q.route.length?7:2),18,2);}sprite(c,p,q.x,q.y,q.route.length>0,q.dir,q.zone==='desk'&&!q.route.length);if(!referenceMode())label(c,p.name,q.x,q.y+(q.zone==='desk'&&!q.route.length?18:12));}
  if(referenceMode()&&founderSprite){if(kit?.founderSit){const f=Math.floor(Date.now()/900)%6;c.drawImage(kit.founderSit,f*16,0,16,32,208,203,16,32);}else{c.drawImage(founderSprite.idle,12*16,0,16,27,208,203,16,27);}}
  c.restore();requestAnimationFrame(draw);}
